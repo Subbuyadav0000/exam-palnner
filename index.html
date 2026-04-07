@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>AI Exam Planner Agent</title>
+
+<style>
+
+body{
+margin:0;
+font-family:Segoe UI;
+background:linear-gradient(135deg,#4facfe,#00f2fe);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+}
+
+.container{
+width:95%;
+height:90vh;
+background:white;
+border-radius:20px;
+display:flex;
+box-shadow:0px 10px 30px rgba(0,0,0,0.3);
+overflow:hidden;
+}
+
+/* LEFT CHAT PANEL */
+
+.chat-panel{
+width:55%;
+padding:20px;
+display:flex;
+flex-direction:column;
+}
+
+.chatbox{
+flex:1;
+overflow-y:auto;
+border-radius:10px;
+background:#f4f6fa;
+padding:15px;
+}
+
+.user{
+text-align:right;
+margin:8px;
+}
+
+.user span{
+background:#3498db;
+color:white;
+padding:10px 15px;
+border-radius:15px;
+display:inline-block;
+}
+
+.bot{
+text-align:left;
+margin:8px;
+}
+
+.bot span{
+background:#2ecc71;
+color:white;
+padding:10px 15px;
+border-radius:15px;
+display:inline-block;
+}
+
+/* INPUT AREA */
+
+.input-area{
+display:flex;
+margin-top:10px;
+}
+
+input{
+flex:1;
+padding:12px;
+font-size:16px;
+border-radius:10px;
+border:1px solid #ccc;
+}
+
+button{
+padding:12px 18px;
+margin-left:8px;
+border:none;
+border-radius:10px;
+background:#3498db;
+color:white;
+cursor:pointer;
+}
+
+.voice{
+background:#9b59b6;
+}
+
+/* RIGHT TABLE PANEL */
+
+.table-panel{
+width:45%;
+background:#fafafa;
+padding:20px;
+overflow-y:auto;
+}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:10px;
+text-align:center;
+}
+
+th{
+background:#27ae60;
+color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- CHAT PANEL -->
+
+<div class="chat-panel">
+
+<h2>🤖 AI Exam Planner Agent</h2>
+
+<div id="chatbox" class="chatbox"></div>
+
+<div class="input-area">
+
+<input id="input"
+placeholder="Example: I have maths exam tomorrow">
+
+<button onclick="send()">Send</button>
+
+<button class="voice" onclick="voice()">🎤</button>
+
+</div>
+
+</div>
+
+
+<!-- TABLE PANEL -->
+
+<div class="table-panel">
+
+<h2>📚 Study Planner</h2>
+
+<table id="table">
+
+<tr>
+<th>Subject</th>
+<th>Priority</th>
+<th>Weak</th>
+<th>Date</th>
+<th>Status</th>
+</tr>
+
+</table>
+
+</div>
+
+</div>
+
+
+<script>
+
+let memory =
+JSON.parse(localStorage.getItem("planner")) || [];
+
+
+function send(){
+
+let text =
+document.getElementById("input").value;
+
+print(text,"user");
+
+agent(text.toLowerCase());
+
+document.getElementById("input").value="";
+
+}
+
+
+function print(msg,type){
+
+let box =
+document.getElementById("chatbox");
+
+let div =
+document.createElement("div");
+
+div.className=type;
+
+div.innerHTML="<span>"+msg+"</span>";
+
+box.appendChild(div);
+
+box.scrollTop=box.scrollHeight;
+
+}
+
+
+/* 🧠 AGENT LOGIC */
+
+function agent(text){
+
+let subject = detectSubject(text);
+
+let weak = text.includes("weak");
+
+let urgent =
+text.includes("tomorrow") ||
+text.includes("urgent");
+
+let date = getDate(text);
+
+
+/* greetings */
+
+if(text.includes("hello") || text.includes("hi")){
+
+print("Hello! Tell me your exam details 📚","bot");
+return;
+
+}
+
+
+/* generate plan */
+
+if(text.includes("plan") ||
+text.includes("schedule")){
+
+createPlan();
+return;
+
+}
+
+
+/* add subject */
+
+if(subject){
+
+let priority =
+urgent ? "High":"Medium";
+
+memory.push({
+subject,
+priority,
+weak,
+date
+});
+
+saveMemory();
+
+addRow(subject,priority,weak,date);
+
+print(subject+" added successfully ✅","bot");
+
+if(weak)
+print("Extra revision scheduled for "+subject,"bot");
+
+if(urgent)
+print("Exam is near! Study today 🔥","bot");
+
+return;
+
+}
+
+
+/* fallback */
+
+print(
+"I didn't understand. Example: I am weak in maths",
+"bot"
+);
+
+}
+
+
+/* SUBJECT DETECTOR */
+
+function detectSubject(text){
+
+let list=[
+"maths",
+"physics",
+"chemistry",
+"english",
+"biology",
+"history",
+"computer"
+];
+
+for(let s of list)
+
+if(text.includes(s))
+return s;
+
+return null;
+
+}
+
+
+/* DATE DETECTOR */
+
+function getDate(text){
+
+let d=new Date();
+
+if(text.includes("tomorrow"))
+d.setDate(d.getDate()+1);
+
+return d.toISOString().split("T")[0];
+
+}
+
+
+/* ADD TABLE ROW */
+
+function addRow(subject,priority,weak,date){
+
+let table=
+document.getElementById("table");
+
+let row=table.insertRow();
+
+row.insertCell(0).innerHTML=subject;
+row.insertCell(1).innerHTML=priority;
+row.insertCell(2).innerHTML=weak?"Yes":"No";
+row.insertCell(3).innerHTML=date;
+
+let btn=document.createElement("button");
+
+btn.innerHTML="Done";
+
+btn.onclick=function(){
+
+btn.innerHTML="Completed";
+
+};
+
+row.insertCell(4).appendChild(btn);
+
+}
+
+
+/* SAVE MEMORY */
+
+function saveMemory(){
+
+localStorage.setItem(
+"planner",
+JSON.stringify(memory)
+);
+
+}
+
+
+/* CREATE STUDY PLAN */
+
+function createPlan(){
+
+if(memory.length==0){
+
+print("No subjects added yet.","bot");
+return;
+
+}
+
+let msg="📅 Your Study Plan:<br>";
+
+memory.forEach(s=>{
+
+msg+=
+s.subject+
+" → "+
+(s.weak?
+"Revise twice daily":
+"Revise once daily")+"<br>";
+
+});
+
+print(msg,"bot");
+
+}
+
+
+/* VOICE INPUT */
+
+function voice(){
+
+let rec=
+new(window.SpeechRecognition||
+window.webkitSpeechRecognition)();
+
+rec.start();
+
+rec.onresult=function(e){
+
+document.getElementById("input").value=
+e.results[0][0].transcript;
+
+};
+
+}
+
+</script>
+
+</body>
+</html>
